@@ -8,6 +8,7 @@ import { ReconciliationView } from './components/ReconciliationView';
 import { VoiceAssistantModal } from './components/VoiceAssistantModal';
 import { VoiceFloatingTrigger } from './components/VoiceFloatingTrigger';
 import { DemoTourModal } from './components/DemoTourModal';
+import { PhoneCompanionModal } from './components/PhoneCompanionModal';
 import { api } from './services/api';
 import {
   Customer, Product, DashboardStats, ReconciliationAlert,
@@ -35,6 +36,7 @@ export function App() {
   const [voiceSamples, setVoiceSamples] = useState<VoiceSample[]>([]);
 
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
+  const [isPhoneRemoteOpen, setIsPhoneRemoteOpen] = useState(false);
   const [isDemoTourOpen, setIsDemoTourOpen] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState('hinglish');
   const [isMuted, setIsMuted] = useState(false);
@@ -43,6 +45,23 @@ export function App() {
 
   useEffect(() => {
     loadAllData();
+
+    // Listen for phone remote updates in real time
+    const interval = setInterval(async () => {
+      try {
+        const res = await api.getPhoneEvent('default_shop_session');
+        if (res?.event?.feedback) {
+          // If a new phone event was received recently
+          const eventTime = new Date(res.event.timestamp).getTime();
+          if (Date.now() - eventTime < 3500) {
+            setRecentVoiceFeedback(`Phone Remote: "${res.event.feedback}"`);
+            loadAllData();
+          }
+        }
+      } catch {}
+    }, 2500);
+
+    return () => clearInterval(interval);
   }, []);
 
   const loadAllData = async () => {
@@ -115,6 +134,7 @@ export function App() {
         isMuted={isMuted}
         onToggleMute={() => setIsMuted(!isMuted)}
         onOpenDemoTour={() => setIsDemoTourOpen(true)}
+        onOpenPhoneRemote={() => setIsPhoneRemoteOpen(true)}
         onResetData={handleResetData}
         isLive={isLive}
       />
@@ -200,6 +220,14 @@ export function App() {
         voiceSamples={voiceSamples}
         isMuted={isMuted}
         selectedLanguage={selectedLanguage}
+      />
+
+      {/* Phone Companion Remote Modal */}
+      <PhoneCompanionModal
+        isOpen={isPhoneRemoteOpen}
+        onClose={() => setIsPhoneRemoteOpen(false)}
+        onSuccess={handleVoiceSuccess}
+        isMuted={isMuted}
       />
 
       {/* Guided 10-Step Demo Tour Modal */}

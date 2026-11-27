@@ -22,6 +22,20 @@ Open **`http://127.0.0.1:8000`** in your browser.
 
 ---
 
+## 📱 Feature Spotlight: Wispr Flow Phone Remote & Hands-Free Auto-Commit
+Kirana shopkeepers rarely sit statically in front of a computer screen. They walk around their store carrying sacks, measuring loose spices, and unpacking deliveries.
+
+1. **Tap "Phone Remote"** in the top navigation bar to open the smartphone companion.
+2. Notice the **"⚡ Hands-Free Auto-Commit Active"** indicator powered by Wispr Flow.
+3. Tap the microphone or click any of the dialect test chips (**Benglish, Hindi, Hinglish, Indian English, Tanglish**).
+4. **Watch what happens:**
+   - The spoken sentence is transcribed via Wispr Flow.
+   - The ledger and inventory are **automatically updated without pressing any confirm button**.
+   - The phone speaks back the confirmation in the exact regional vernacular.
+   - The counter screen simultaneously syncs and reflects the updated balance in real time!
+
+---
+
 ## 📋 The 10-Step Spec Demonstration Scenario
 
 You can run this demo manually using voice/presets, or click the **"Demo Tour"** button in the header to step through the built-in automated walkthrough!

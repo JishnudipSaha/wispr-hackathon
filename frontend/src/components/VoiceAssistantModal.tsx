@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Mic, MicOff, Check, X, AlertTriangle, ArrowRight,
-  Sparkles, RefreshCw, Volume2, ShieldCheck, Edit2, Play
+  Sparkles, RefreshCw, Volume2, ShieldCheck, Edit2, Play, Zap, Radio
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { ParsedOperation, VoiceProcessResponse, VoiceSample } from '../types';
@@ -30,6 +30,7 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
   const [interimText, setInterimText] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCommitting, setIsCommitting] = useState(false);
+  const [autoCommitMode, setAutoCommitMode] = useState(true); // Default to Hands-Free Auto-Commit!
   const [parsedResult, setParsedResult] = useState<VoiceProcessResponse | null>(null);
   const [manualInput, setManualInput] = useState('');
   const [showManual, setShowManual] = useState(false);
@@ -114,14 +115,39 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
     setIsProcessing(true);
     setErrorMessage(null);
     try {
-      const response = await api.processVoice(textToProcess, selectedLanguage);
-      setParsedResult(response);
-      setTranscript(textToProcess);
+      if (autoCommitMode) {
+        // Hands-Free Wispr Flow Auto-Commit Path
+        const autoResult = await api.autoCommitVoice(textToProcess, selectedLanguage);
+        setTranscript(textToProcess);
 
-      if (response.has_clarifications) {
-        soundEffects.playWarningTone();
-        if (!isMuted && response.combined_voice_response) {
-          speakText(response.combined_voice_response);
+        if (autoResult.auto_committed) {
+          soundEffects.playSuccessChime();
+          confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
+          if (!isMuted && autoResult.voice_feedback) {
+            await speakText(autoResult.voice_feedback);
+          }
+          onSuccess(autoResult.voice_feedback);
+          onClose();
+          return;
+        } else if (autoResult.has_clarifications) {
+          // Needs clarification before committing
+          setParsedResult(autoResult.parsed);
+          soundEffects.playWarningTone();
+          if (!isMuted && autoResult.voice_feedback) {
+            speakText(autoResult.voice_feedback);
+          }
+        }
+      } else {
+        // Manual preview path
+        const response = await api.processVoice(textToProcess, selectedLanguage);
+        setParsedResult(response);
+        setTranscript(textToProcess);
+
+        if (response.has_clarifications) {
+          soundEffects.playWarningTone();
+          if (!isMuted && response.combined_voice_response) {
+            speakText(response.combined_voice_response);
+          }
         }
       }
     } catch (err: any) {
@@ -210,7 +236,37 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-5">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
+          {/* Wispr Flow Hands-Free Toggle Bar */}
+          <div className="flex items-center justify-between p-2.5 sm:p-3 bg-slate-900 text-white rounded-2xl border border-slate-800 text-xs">
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
+                <Zap className="w-3.5 h-3.5 text-teal-400" />
+              </div>
+              <div>
+                <span className="font-bold block text-slate-100">
+                  Wispr Flow Hands-Free Auto-Update
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  {autoCommitMode ? 'Speech automatically commits without touching buttons' : 'Preview & verify transactions before committing'}
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setAutoCommitMode(!autoCommitMode)}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none shrink-0 ${
+                autoCommitMode ? 'bg-emerald-500' : 'bg-slate-700'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  autoCommitMode ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
           {/* Main Microphone Interaction Circle */}
           <div className="flex flex-col items-center justify-center py-4 bg-gradient-to-b from-amber-50/70 to-slate-50/50 rounded-2xl border border-amber-100/80">
             <div className="relative">

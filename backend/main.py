@@ -15,6 +15,10 @@ from models import (
 )
 from nlp_engine import process_voice_transcript
 from reconciliation import run_reconciliation_checks, generate_end_of_day_summary
+from wispr_flow import (
+    get_wispr_flow_status, set_wispr_flow_api_key,
+    push_phone_event, get_phone_event
+)
 
 app = FastAPI(
     title="BakiBahi API",
@@ -88,10 +92,31 @@ def get_voice_samples():
         },
         {
             "id": "sample_bengali_1",
-            "title": "Bengali Code-Switching",
-            "language": "Bengali",
-            "transcript": "Kal Raju ko 200 taka diyechhilam, aaj aro 100 rupees add koro.",
-            "description": "Adds ₹100 credit to Raju with Bengali vernacular phrases."
+            "title": "Benglish (Bangla + English)",
+            "language": "Benglish",
+            "transcript": "Sharma kaku ke 500 taka credit dao ar 2 packet chawal add koro.",
+            "description": "Records ₹500 credit to Sharma ji and adds 2 packets rice stock."
+        },
+        {
+            "id": "sample_hindi_1",
+            "title": "Pure Hindi (हिंदी)",
+            "language": "Hindi",
+            "transcript": "राजू को 300 रुपये का उधार लिख दो",
+            "description": "Records ₹300 credit to Raju in Devanagari Hindi script."
+        },
+        {
+            "id": "sample_english_1",
+            "title": "Indian English",
+            "language": "English",
+            "transcript": "Add 300 rupees credit to Raju, Suman paid 200 cash, and add 5 kg sugar stock.",
+            "description": "Pure English retail dictation with INR currency and Indian units."
+        },
+        {
+            "id": "sample_tanglish_1",
+            "title": "Tanglish (Tamil + English)",
+            "language": "Tanglish",
+            "transcript": "Raju-ku 300 rupees credit podu, Suman 200 cash kuduthanga.",
+            "description": "South Indian vernacular: records Raju credit and Suman cash repayment."
         },
         {
             "id": "sample_inquiry_1",
@@ -116,11 +141,32 @@ def get_voice_samples():
         }
     ]
 
-@app.post("/api/voice/process", response_model=VoiceProcessResponse)
-def process_voice(req: VoiceProcessRequest):
+@app.get("/api/wispr/status")
+def get_wispr_status():
+    return get_wispr_flow_status()
+
+@app.post("/api/wispr/config")
+def config_wispr_api(body: Dict[str, str]):
+    api_key = body.get("api_key", "")
+    return set_wispr_flow_api_key(api_key)
+
+@app.post("/api/phone/event")
+def post_phone_event(body: Dict[str, Any]):
+    session_id = body.get("session_id", "default_shop_session")
+    return push_phone_event(session_id, body)
+
+@app.get("/api/phone/event/{session_id}")
+def read_phone_event(session_id: str):
+    event = get_phone_event(session_id)
+    return {"event": event}
+
+@app.post("/api/voice/auto-commit")
+def auto_commit_voice_input(req: VoiceProcessRequest):
     """
-    Parses natural multilingual spoken transcript into structured transaction operations.
-    Supports multi-intent compound sentences, clarification checks, and voice response.
+    Hands-Free Wispr Flow Endpoint:
+    When a shopkeeper speaks on their phone, this endpoint parses the speech,
+    and if unambiguous, automatically applies the updates to the ledger and inventory
+    without requiring manual button presses. Returns spoken confirmation audio text.
     """
     conn = get_connection()
     cursor = conn.cursor()
@@ -130,8 +176,44 @@ def process_voice(req: VoiceProcessRequest):
     products = [dict(r) for r in cursor.fetchall()]
     conn.close()
 
-    result = process_voice_transcript(req.transcript, customers, products)
-    return result
+    # Parse with multilingual NLP
+    parsed = process_voice_transcript(req.transcript, customers, products)
+
+    # If clarification required, stop and ask question
+    if parsed.has_clarifications:
+        return {
+            "success": False,
+            "auto_committed": False,
+            "has_clarifications": True,
+            "parsed": parsed,
+            "voice_feedback": parsed.combined_voice_response,
+            "message": "Clarification required before committing."
+        }
+
+    # Otherwise, auto-commit directly to ledger & inventory!
+    commit_req = CommitTransactionRequest(
+        operations=parsed.operations,
+        business_id=req.business_id or "gupta_kirana_001",
+        original_transcript=req.transcript
+    )
+    commit_result = commit_transactions(commit_req)
+
+    # Broadcast event to counter if spoken from phone
+    push_phone_event("default_shop_session", {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "transcript": req.transcript,
+        "feedback": commit_result.get("voice_feedback", ""),
+        "operations_count": len(parsed.operations)
+    })
+
+    return {
+        "success": True,
+        "auto_committed": True,
+        "has_clarifications": False,
+        "parsed": parsed,
+        "commit_result": commit_result,
+        "voice_feedback": commit_result.get("voice_feedback", "")
+    }
 
 @app.post("/api/transactions/commit")
 def commit_transactions(req: CommitTransactionRequest):

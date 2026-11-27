@@ -9,6 +9,12 @@ In a busy retail store where a shopkeeper's hands are occupied weighing potatoes
 ## 🌟 Key Features
 
 ### 1. Voice Khata & Intelligent Assistant (Primary Interaction)
+- **Powered by Wispr Flow:**
+  - Integrated with **Wispr Flow's Voice Interface** for natural conversational speech recognition.
+  - **⚡ Hands-Free Auto-Commit Mode:** When enabled, the shopkeeper speaks on their phone or counter mic, and the ledger automatically updates and speaks the confirmation back **without needing to touch or tap any confirmation buttons**!
+- **Mobile Phone Voice Remote (`Phone Remote`):**
+  - Tap **"Phone Remote"** in the top bar to open the smartphone companion interface.
+  - The shopkeeper can walk around anywhere in the store (near potato sacks, oil drums, or grain bins), speak into their phone, and the shop counter ledger automatically updates in real time!
 - **Natural Speech & Multi-Intent Parsing:**
   - Handles compound sentences with multiple operations in one spoken utterance:
     > *"Raju ko 300 ka udhaar, Suman ne 200 cash diye aur 5 kilo chini ka stock add karo."*
@@ -16,9 +22,12 @@ In a busy retail store where a shopkeeper's hands are occupied weighing potatoes
       1. **Credit:** ₹300 added to Raju's ledger
       2. **Repayment:** ₹200 cash received from Suman
       3. **Stock-In:** 5 kg sugar added to inventory
-- **Multilingual & Code-Switching:**
-  - Supports **Hinglish**, **Hindi**, **Bengali**, and **English**.
-  - Example Bengali utterance: *"Kal Raju ko 200 taka diyechhilam, aaj aro 100 rupees add koro."*
+- **Comprehensive Indian Multilingual Dialects:**
+  - **Benglish (Bangla + English):** *"Sharma kaku ke 500 taka credit dao ar 2 packet chawal add koro"*
+  - **Hindi (Devanagari):** *"राजू को 300 रुपये का उधार लिख दो"*
+  - **Hinglish:** *"Raju ko 300 ka udhaar aur 5 kilo chini add karo"*
+  - **Indian English:** *"Add 300 rupees credit to Raju, Suman paid 200 cash, and add 5 kg sugar stock"*
+  - **Tanglish (Tamil + English):** *"Raju-ku 300 rupees credit podu, Suman 200 cash kuduthanga"*
 - **Clarification Dialogue Before Committing:**
   - Never silently guesses ambiguous entities or missing financial amounts.
   - If a shopkeeper says *"Bhai ko udhaar likh do"*, BakiBahi identifies that the customer name and amount are missing and asks: *"Kiske khate me kitne rupaye ka udhaar likhna hai?"*

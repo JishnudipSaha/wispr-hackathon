@@ -1,5 +1,5 @@
 import React from 'react';
-import { Store, Volume2, VolumeX, Sparkles, RefreshCw, Languages } from 'lucide-react';
+import { Store, Volume2, VolumeX, Sparkles, RefreshCw, Languages, Smartphone, Radio } from 'lucide-react';
 import { ShopSettings } from '../types';
 
 interface HeaderProps {
@@ -9,6 +9,7 @@ interface HeaderProps {
   isMuted: boolean;
   onToggleMute: () => void;
   onOpenDemoTour: () => void;
+  onOpenPhoneRemote: () => void;
   onResetData: () => void;
   isLive: boolean;
 }
@@ -20,14 +21,16 @@ export const Header: React.FC<HeaderProps> = ({
   isMuted,
   onToggleMute,
   onOpenDemoTour,
+  onOpenPhoneRemote,
   onResetData,
   isLive
 }) => {
   const languages = [
     { code: 'hinglish', label: 'Hinglish (हिंग्लिश)' },
+    { code: 'benglish', label: 'Benglish (বাংলা-English)' },
     { code: 'hindi', label: 'हिंदी (Hindi)' },
-    { code: 'bengali', label: 'বাংলা (Bengali)' },
-    { code: 'english', label: 'English' },
+    { code: 'english', label: 'Indian English' },
+    { code: 'tanglish', label: 'Tanglish (தமிழ்-English)' },
   ];
 
   return (
@@ -47,6 +50,10 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${isLive ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></span>
                 {isLive ? 'Live Khata' : 'Standby'}
               </span>
+              <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                <Radio className="w-2.5 h-2.5 text-teal-600 animate-pulse" />
+                <span>Wispr Flow Active</span>
+              </span>
             </div>
             <p className="text-xs text-slate-500 flex items-center gap-1.5 font-medium">
               <span>{shop.owner_name}</span> • <span>{shop.city}</span>
@@ -55,7 +62,18 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Phone Remote Button */}
+          <button
+            onClick={onOpenPhoneRemote}
+            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs px-3 py-2 rounded-xl border border-amber-400/30 transition-all hover:scale-[1.02] active:scale-[0.98] shadow-sm"
+            title="Open Phone Remote - Speak from Phone anywhere in the shop"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline">Phone Remote</span>
+            <span className="sm:hidden">Phone</span>
+          </button>
+
           {/* Language Selector Dropdown */}
           <div className="relative flex items-center bg-slate-100 hover:bg-slate-200/80 rounded-lg p-1 transition-colors">
             <Languages className="w-4 h-4 ml-1.5 text-slate-600 hidden sm:block" />
@@ -88,7 +106,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors hidden sm:flex items-center gap-1 text-xs font-medium"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Reset Demo</span>
+            <span>Reset</span>
           </button>
 
           {/* Interactive Demo Tour Button */}

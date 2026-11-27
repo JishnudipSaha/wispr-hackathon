@@ -167,6 +167,60 @@ export const api = {
     return await res.json();
   },
 
+  async getWisprStatus(): Promise<any> {
+    try {
+      const res = await fetch(`${API_BASE}/wispr/status`);
+      return await res.json();
+    } catch {
+      return { provider: 'Wispr Flow (Offline)', api_configured: false };
+    }
+  },
+
+  async configWisprKey(apiKey: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/wispr/config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: apiKey })
+    });
+    return await res.json();
+  },
+
+  async autoCommitVoice(transcript: string, language = 'hinglish'): Promise<{
+    success: boolean;
+    auto_committed: boolean;
+    has_clarifications: boolean;
+    voice_feedback: string;
+    parsed?: any;
+    commit_result?: any;
+    message?: string;
+  }> {
+    const res = await fetch(`${API_BASE}/voice/auto-commit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript, language })
+    });
+    if (!res.ok) throw new Error('Failed to auto-commit voice transcript');
+    return await res.json();
+  },
+
+  async postPhoneEvent(sessionId: string, data: any): Promise<any> {
+    const res = await fetch(`${API_BASE}/phone/event`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId, ...data })
+    });
+    return await res.json();
+  },
+
+  async getPhoneEvent(sessionId: string): Promise<any> {
+    try {
+      const res = await fetch(`${API_BASE}/phone/event/${sessionId}`);
+      return await res.json();
+    } catch {
+      return { event: null };
+    }
+  },
+
   async resetDemoData(): Promise<any> {
     const res = await fetch(`${API_BASE}/demo/reset`, { method: 'POST' });
     return await res.json();
