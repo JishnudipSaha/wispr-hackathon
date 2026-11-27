@@ -1,0 +1,40 @@
+# Node & Frontend
+frontend/node_modules/
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+frontend/node_modules/.vite/
+frontend/node_modules/.vite-temp/
+
+# Python & Backend
+__pycache__/
+backend/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+backend/*.pyc
+backend/*.pyo
+
+# Virtual Environments
+venv/
+ENV/
+env/
+.venv/
+backend/venv/
+
+# Environment and Secrets
+.env
+.env.local
+.env.*.local
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini
