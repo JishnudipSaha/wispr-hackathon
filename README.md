@@ -84,31 +84,94 @@ In a busy retail store where a shopkeeper's hands are occupied weighing potatoes
 | Layer | Technology | Details |
 |---|---|---|
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS | Mobile-first responsive UI, Lucide icons, Recharts |
-| **Backend** | Python FastAPI, Uvicorn, Pydantic | RESTful API with SQLite database, unified static serving |
-| **NLP Engine** | Rule-based & regex parser with fuzzy matching | Multi-clause splitting, entity extraction, code-switching |
-| **Voice Layer** | Web Speech API (Recognition + Synthesis) + Web Audio API | Live transcription, Indian voice TTS, cashier sound effects |
-| **Database** | SQLite3 (`bakibahi.db`) | Customers, Products, Transactions, Inventory Logs, Alerts |
+| **Backend** | Python 3.14, FastAPI, Uvicorn, Pydantic | RESTful API with SQLite database, unified static serving (`frontend/dist`) |
+| **NLP Engine** | Rule-based & regex parser with fuzzy matching | Multi-clause splitting, entity extraction, code-switching (`hinglish`, `benglish`, `hindi`, `english`, `tanglish`) |
+| **Voice Layer** | Web Speech API + Web Audio API + `wispr_flow.py` | Live transcription, Indian voice TTS, cashier chimes, optional Wispr Flow cloud key & Phone Remote sync |
+| **Database** | SQLite3 (`bakibahi.db`, configurable via `DB_PATH`) | Customers, Products, Transactions, Inventory Logs, Reconciliation Alerts, Daily Summaries |
+| **Packaging & Containers** | `uv` (`pyproject.toml`, `uv.lock`), Docker, Docker Compose | Multi-stage `Dockerfile` (`node:22-alpine` + `python:3.14-slim`), non-root runtime, persistent `/app/data` volume |
 
 ---
 
 ## 🚀 How to Run
 
-### Quick Start (Single Command)
+### Option 1: Docker Compose (Recommended Full-Stack)
+Build and run the unified container in the background (persists SQLite data in the `bakibahi_data` volume):
+```powershell
+docker compose up --build -d
+```
+*(After the image is already built, `docker compose up` starts it in the foreground using the existing image. Use `--build` whenever you update code.)*
+
+Or build and run directly with Docker:
+```powershell
+docker build -t bakibahi:latest .
+docker run -d --name bakibahi-app -p 8000:8000 -v bakibahi_data:/app/data bakibahi:latest
+```
+- **App + API:** **`http://localhost:8000`**
+- **Interactive Swagger Docs:** **`http://localhost:8000/docs`**
+- **Health Check:** **`http://localhost:8000/api/health`**
+- **Environment Config:** Copy [`.env.example`](.env.example) to `.env` to customize `PORT`, `WISPR_FLOW_API_URL`, or `WISPR_FLOW_API_KEY`.
+
+### Option 2: Opening on Your Phone (Same Wi-Fi Network)
+Because the Docker container binds to `0.0.0.0:8000` and `compose.yaml` publishes port `8000`:
+1. Find your PC's Wi-Fi IPv4 address (`ipconfig` on Windows, e.g. `192.168.0.104`).
+2. Open **`http://<YOUR_PC_IP>:8000`** in your phone's browser.
+3. If the page times out, allow **TCP port 8000** in Windows Defender Firewall (or switch your Wi-Fi network profile to **Private**).
+4. **Mobile Mic Note:** Mobile browsers usually require a secure origin (`https://` or `localhost`) for live microphone access via Web Speech API. Tapping sample phrases, typing transcripts, TTS voice feedback, and live counter sync all work over plain HTTP; for live phone mic input, use an HTTPS tunnel or enable Chrome's insecure-origin flag on Android.
+
+### Option 3: Local Quick Start (Windows, Without Docker)
 Double-click `start.bat` or run:
 ```powershell
 .\start.bat
 ```
-This starts the backend and serves the frontend on:
-👉 **`http://127.0.0.1:8000`**
+This starts FastAPI and serves the built frontend on **`http://127.0.0.1:8000`**.
 
-### Full-Stack Development Mode (Vite Hot-Reload)
-Run:
+### Option 4: Full-Stack Development Mode (Vite Hot-Reload)
+Install Python dependencies with `uv sync` (or `pip install -r backend/requirements.txt`) and frontend dependencies with `cd frontend && npm install`, then run:
 ```powershell
 .\start_dev.bat
 ```
-- Frontend (Vite): **`http://localhost:5173`**
+- Frontend (Vite): **`http://localhost:5173`** (proxies `/api` to `127.0.0.1:8000`)
 - Backend API (FastAPI): **`http://127.0.0.1:8000`**
 - Interactive Swagger Docs: **`http://127.0.0.1:8000/docs`**
+
+---
+
+## ⚙️ Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `DB_PATH` | `backend/bakibahi.db` (local) / `/app/data/bakibahi.db` (Docker) | SQLite database file path; parent directories are created automatically |
+| `PORT` | `8000` | Host port mapped to container port `8000` in `compose.yaml` |
+| `WISPR_FLOW_API_URL` | `https://api.wisprflow.ai/v1` | Optional Wispr Flow API base URL |
+| `WISPR_FLOW_API_KEY` | *(empty)* | Optional API key for cloud Wispr Flow transcription; falls back to local/browser dictation when unset |
+
+---
+
+## 📁 Project Structure
+
+```text
+wispr-hackathon/
+├── backend/
+│   ├── main.py              # FastAPI endpoints & unified static serving of frontend/dist
+│   ├── database.py          # SQLite schema, seed data, configurable DB_PATH
+│   ├── models.py            # Pydantic request/response schemas
+│   ├── nlp_engine.py        # Multilingual compound-utterance parser & clarification gatekeeper
+│   ├── reconciliation.py    # Duplicate/outlier checks & daily closing summary math
+│   ├── wispr_flow.py        # Wispr Flow config & in-memory Phone Remote event sync
+│   └── requirements.txt     # Python dependencies (mirror of pyproject.toml)
+├── frontend/
+│   ├── src/                 # React 18 + TypeScript + Tailwind UI, Web Speech & Web Audio utils
+│   └── dist/                # Production Vite bundle served by FastAPI
+├── Dockerfile               # Multi-stage build (Node 22 Alpine + Python 3.14 Slim + uv)
+├── compose.yaml             # Single-service Compose setup with persistent bakibahi_data volume
+├── .dockerignore            # Excludes .venv, node_modules, local DBs, and caches from build context
+├── .env.example             # Sample environment configuration
+├── pyproject.toml           # Python 3.14 project metadata & dependencies
+├── uv.lock                  # Locked Python dependency graph
+├── ARCHITECTURE.md          # Detailed technical architecture & invariants
+├── DEMO_GUIDE.md            # Step-by-step hackathon demonstration walkthrough
+└── PROJECT.md               # Original product specification & implementation status
+```
 
 ---
 

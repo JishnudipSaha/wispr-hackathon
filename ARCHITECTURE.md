@@ -13,20 +13,21 @@ BakiBahi is designed around a **Voice-First, Deterministic-Execution** paradigm.
 │                        SHOPKEEPER (SPEECH INPUT)                       │
 │  "Raju ko 300 ka udhaar, Suman ne 200 cash diye aur 5 kilo chini add" │
 └───────────────────────────────────┬────────────────────────────────────┘
-                                    │ Web Speech API / Wispr Flow Design
+                                    │ Web Speech API / Phone Remote / Wispr Flow
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │                        FRONTEND (REACT + TS)                           │
-│  - Live Audio Waveform & Speech Visualizer                             │
-│  - Real-time Transcription Stream                                      │
-│  - Optimistic State Presentation & Instant Voice Response (TTS)       │
+│  - Voice Assistant Modal & Phone Remote Companion (`PhoneCompanion`)   │
+│  - Real-time Transcription, Audio Chimes (Web Audio) & TTS Feedback    │
+│  - Live Counter Polling (`GET /api/phone/event/{session_id}`)          │
 └───────────────────────────────────┬────────────────────────────────────┘
-                                    │ POST /api/voice/process
+                                    │ POST /api/voice/auto-commit
+                                    │ (or POST /api/transactions/commit)
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│                     MULTILINGUAL NLP PIPELINE                          │
-│  1. Language Detection (Hinglish, Bengali, Hindi, English)             │
-│  2. Compound Conjunction Splitting (aur, ebong, ar, and, then)         │
+│                 MULTILINGUAL NLP & WISPR FLOW LAYER                    │
+│  1. Language Detection (Hinglish, Benglish, Hindi, English, Tanglish)  │
+│  2. Compound Conjunction Splitting (aur, ebong, ar, and, then, commas) │
 │  3. Intent Classifier (Credit, Repay, Stock In/Out, Balance Inquiry)   │
 │  4. Fuzzy Entity Matcher (Customers, Products, Numbers, Units)         │
 │  5. Contextual State Inheritance (Carrying entities across clauses)   │
@@ -37,9 +38,9 @@ BakiBahi is designed around a **Voice-First, Deterministic-Execution** paradigm.
 ┌────────────────────────────────────────────────────────────────────────┐
 │                   DETERMINISTIC RECONCILIATION & DB                    │
 │  - Atomic Multi-Table Commit (Customers + Inventory + Transactions)   │
-│  - Anomaly Scanner (Duplicates, High Credit, Rising Balances)          │
+│  - Anomaly Scanner (Duplicates, High Credit, Credit Limit, Stockouts)  │
 │  - Reversible Operations & Original Voice Transcript Audit Trail       │
-│  - Daily Closing Mathematics (Verified without hallucinated metrics)   │
+│  - SQLite Persistence (`DB_PATH`, `/app/data/bakibahi.db` in Docker)   │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -160,3 +161,29 @@ The reconciliation engine scans active records across 4 dimensions:
   - Web Audio API procedural sound synthesizer (clean sinusoidal mic chimes and harmonic cashier confirmation chords).
 - **Dual Server & Unified Serving:**
   - FastAPI mounts `frontend/dist` directly, allowing the entire application to be run on port `8000` with zero configuration, while supporting Vite HMR on port `5173` during active development.
+
+---
+
+## 6. Wispr Flow Integration & Phone Remote Sync (`wispr_flow.py`)
+
+- **Configurable Cloud or Local Mode:**
+  - Reads `WISPR_FLOW_API_URL` (default `https://api.wisprflow.ai/v1`) and `WISPR_FLOW_API_KEY` from the environment, with runtime updates via `POST /api/wispr/config` and status checks via `GET /api/wispr/status`.
+  - When `WISPR_FLOW_API_KEY` is unset, the app operates seamlessly in local/browser dictation mode without external network dependencies.
+- **Hands-Free Auto-Commit (`POST /api/voice/auto-commit`):**
+  - Parses the transcript via `process_voice_transcript`, blocks commit if `has_clarifications` is true, and otherwise atomically calls `commit_transactions(...)` and pushes a live event to `phone_live_sessions["default_shop_session"]`.
+- **Counter Real-Time Polling:**
+  - The counter UI (`App.tsx`) polls `GET /api/phone/event/{session_id}` (and `POST /api/phone/event` pushes events) so transactions triggered from the Phone Remote modal refresh the counter dashboard automatically.
+
+---
+
+## 7. Packaging, Persistence & Containerization
+
+- **Python Packaging (`uv`):**
+  - Python `>=3.14` dependencies (`fastapi`, `uvicorn`, `pydantic`, `python-multipart`) are declared in `pyproject.toml` and pinned in `uv.lock` (mirrored in `backend/requirements.txt`).
+- **Configurable SQLite Storage (`database.py`):**
+  - `DB_PATH` defaults to `backend/bakibahi.db` for local execution and `/app/data/bakibahi.db` inside Docker; `get_connection()` ensures the parent directory exists before opening SQLite.
+  - On startup (`init_db()`), missing tables (`shop_settings`, `customers`, `products`, `transactions`, `inventory_logs`, `reconciliation_alerts`, `daily_summaries`) are created and seeded if `customers` is empty.
+- **Multi-Stage Docker Build (`Dockerfile` & `compose.yaml`):**
+  - **Stage 1 (`node:22-alpine`):** Installs frontend packages (`npm ci`) and builds `frontend/dist` (`npm run build`).
+  - **Stage 2 (`python:3.14-slim` + `uv`):** Installs locked production dependencies via `uv sync --frozen --no-dev --no-install-project`, copies `backend/` and `frontend/dist`, runs as non-root `appuser`, exposes `8000` bound to `0.0.0.0`, and runs a `HEALTHCHECK` against `/api/health`.
+  - **Compose Persistence:** `compose.yaml` mounts the named volume `bakibahi_data` at `/app/data` so customer ledgers and stock updates persist across container restarts and rebuilds.

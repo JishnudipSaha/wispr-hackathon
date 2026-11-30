@@ -300,3 +300,12 @@ Prioritise reliability, contextual understanding, financial accuracy, regional-l
 Build the application incrementally, starting with the core voice transaction workflow, followed by the customer ledger, inventory and reconciliation dashboard.
 
 Before finishing, test the complete demonstration scenario and ensure all transaction calculations are correct.
+
+---
+
+## Current Implementation & Deployment Status
+
+- **Backend & Database:** Implemented with Python 3.14, FastAPI, Uvicorn, and SQLite (`backend/main.py`, `backend/database.py`, `backend/nlp_engine.py`, `backend/reconciliation.py`, `backend/wispr_flow.py`). Managed with `uv` (`pyproject.toml`, `uv.lock`).
+- **Frontend:** Implemented with React 18, TypeScript, Vite, Tailwind CSS, Recharts, Web Speech API, and Web Audio API (`frontend/src/`), compiled into `frontend/dist` and served by FastAPI on a single port (`8000`).
+- **Voice & Phone Remote:** Supports Hinglish, Benglish, Hindi (Devanagari), Indian English, and Tanglish with hands-free auto-commit (`POST /api/voice/auto-commit`) and live phone-to-counter sync (`/api/phone/event`).
+- **Containerization:** Dockerized via multi-stage [Dockerfile](Dockerfile) and [compose.yaml](compose.yaml) with persistent SQLite storage (`/app/data/bakibahi.db` via `DB_PATH`). See [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [DEMO_GUIDE.md](DEMO_GUIDE.md) for full details.

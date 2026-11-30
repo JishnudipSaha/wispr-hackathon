@@ -1,0 +1,35 @@
+# Git & IDE
+.git
+.gitignore
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Python virtualenvs & caches
+.venv
+venv
+env
+ENV
+__pycache__
+**/__pycache__
+*.py[cod]
+*$py.class
+
+# Node & build artifacts (rebuilt in Docker stage)
+frontend/node_modules
+frontend/dist
+npm-debug.log*
+
+# Runtime database & secrets
+backend/*.db
+backend/*.db-journal
+backend/*.db-wal
+.env
+.env.*
+!.env.example
+
+# Windows helper scripts & docs
+*.bat

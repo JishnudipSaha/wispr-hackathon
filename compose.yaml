@@ -1,0 +1,18 @@
+services:
+  bakibahi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bakibahi-app
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      DB_PATH: /app/data/bakibahi.db
+      WISPR_FLOW_API_URL: ${WISPR_FLOW_API_URL:-https://api.wisprflow.ai/v1}
+      WISPR_FLOW_API_KEY: ${WISPR_FLOW_API_KEY:-}
+    volumes:
+      - bakibahi_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  bakibahi_data:

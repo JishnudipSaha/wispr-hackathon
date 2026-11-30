@@ -13,12 +13,21 @@ This guide is designed for hackathon evaluators, product judges, and developers 
 
 ## 🚀 How to Launch the Demo
 
-### Single-Command Start (Recommended)
+### Option 1: Docker Compose (Recommended)
+```powershell
+docker compose up --build -d
+```
+Open **`http://localhost:8000`** in your browser.
+
+### Option 2: Local Quick Start (Windows)
 Double-click `start.bat` or run:
 ```powershell
 .\start.bat
 ```
 Open **`http://127.0.0.1:8000`** in your browser.
+
+### Option 3: Open on Your Phone (Same Wi-Fi)
+When running via Docker (`0.0.0.0:8000`), open **`http://<YOUR_PC_LAN_IP>:8000`** on your phone's browser (allowing TCP port `8000` in Windows Firewall if prompted). Note that mobile browsers typically require HTTPS for live microphone input, while sample phrases, manual input, TTS audio feedback, and counter sync work directly over HTTP.
 
 ---
 
